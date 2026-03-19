@@ -6,6 +6,7 @@ require('dotenv').config();
 
 const connectDB = require('./src/config/database');
 const scoreRoutes = require('./src/routes/scoreRoutes');
+const visitorRoutes = require('./src/routes/visitorRoutes');
 const errorHandler = require('./src/middleware/errorHandler');
 
 const app = express();
@@ -48,6 +49,7 @@ app.use(express.urlencoded({ extended: true }));
 
 // Routes
 app.use('/api/scores', scoreRoutes);
+app.use('/api/visitors', visitorRoutes);
 
 // Health check
 app.get('/health', (_req, res) => {
