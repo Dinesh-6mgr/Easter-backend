@@ -10,20 +10,42 @@ const saveScore = async (req, res, next) => {
       return res.status(400).json({ success: false, errors: errors.array() });
     }
 
-    const { name, church, score } = req.body;
+    const { userId, name, church, score } = req.body;
+    if (!userId || typeof userId !== 'string' || userId.trim().length < 4) {
+      return res.status(400).json({ success: false, message: 'Valid userId is required' });
+    }
+    if (score < 20) {
+      return res.status(400).json({ success: false, message: 'Minimum score of 20 required to enter the leaderboard' });
+    }
+
     const churchName = church.trim();
 
-    // Save score
-    const newScore = await Score.create({ name: name.trim(), church: churchName, score });
+    // Upsert: if userId exists and new score is higher → update, else insert
+    const existing = await Score.findOne({ userId: userId.trim() });
 
-    // Persist church name for future suggestions (ignore duplicate errors)
+    let result;
+    if (existing) {
+      if (score > existing.score) {
+        existing.name   = name.trim();
+        existing.church = churchName;
+        existing.score  = score;
+        result = await existing.save();
+      } else {
+        // Score not better — return existing without updating
+        result = existing;
+      }
+    } else {
+      result = await Score.create({ userId: userId.trim(), name: name.trim(), church: churchName, score });
+    }
+
+    // Persist church name for suggestions
     await Church.findOneAndUpdate(
       { name: churchName },
       { name: churchName },
       { upsert: true, new: true }
     );
 
-    res.status(201).json({ success: true, data: newScore, message: 'Score saved successfully' });
+    res.status(201).json({ success: true, data: result, message: 'Score saved successfully' });
   } catch (error) {
     next(error);
   }
